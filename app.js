@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const APP_VERSION='1.0.19';
+const APP_VERSION='1.0.20';
 const SNAIL_MODE_KEY='snailbook_dev_mode_v1';
 const SNAIL_TEST_MODE=localStorage.getItem(SNAIL_MODE_KEY)==='test';
 const KEY=SNAIL_TEST_MODE?'snailbook_v1_test_store':'snailbook_v1_store';
@@ -563,7 +563,7 @@ function bookingWasManuallyTimed(b){
  return !!calculated&&b.end!==calculated;
 }
 
-function bookingPage(){if(panel==='client')return clientPage();if(panel==='services')return servicesPage();if(panel==='hours')return hoursPage();if(panel==='backup')return backupPage();if(panel==='google')return simplePanel('Google 캘린더 연동','앱 완성 후 실제 사용자가 설치한 기기에서 연동할 예정입니다. 현재 버전은 캘린더 연동 기능을 실행하지 않습니다.');const b=editing?store.bookings.find(x=>x.id===editing):null;let client=b?findClient(b.clientId):null;let local=editing?b:null;let selections=checkedServices.map(id=>store.services.find(x=>x.id===id)).filter(Boolean),total=selections.reduce((a,s)=>a+Number(s.price),0)+extras.reduce((a,e)=>a+Number(e.amount),0);let markup=`<div class="wrap"><h2 class="form-title">${b?'시술 예약 수정':'시술 예약 등록'} <small class="app-version-label">v1.0.19</small></h2><div class="card"><div class="field"><label>고객 이름</label><div class="client-autocomplete"><input id="name" autocomplete="off" placeholder="고객 이름 또는 초성 입력" value="${esc(client?.name||local?.name||'')}"><div id="clientSuggestions" class="client-suggestions" hidden></div></div></div><div class="field"><label>연락처</label><input id="phone" inputmode="tel" placeholder="010-0000-0000" value="${esc(client?.phone||local?.phone||'')}"></div><div class="field"><label>예약 날짜</label><input id="date" type="date" value="${esc(local?.date||selected)}"></div><div class="field"><label>예약 시간</label><input id="start" type="time" value="${esc(local?.start||store.settings.open)}"></div></div><div class="card booking-status-card"><div class="field"><label>예약 상태</label><select id="status"><option value="reserved" ${!local||local.status==='reserved'?'selected':''}>예약</option>${local?.status==='paid'?'<option value="paid" selected>시술 완료 · 정산됨</option>':''}${local?.status==='done'?'<option value="done" selected>시술 완료 · 정산 전</option>':''}<option value="cancelled" ${local?.status==='cancelled'?'selected':''}>예약 취소</option><option value="noshow" ${local?.status==='noshow'?'selected':''}>노쇼</option></select></div></div><details id="bookingCompletion" class="booking-completion-accordion" ${bookingDetailsOpen?'open':''}><summary><strong>시술 내역</strong><span>선택 입력 · 펼치기 ⌄</span></summary><div class="booking-completion-inner"><div class="card booking-actual-time"><div class="field"><label>시술 종료 시간</label><input id="end" type="time" value="${esc(bookingEndManuallyEdited?(local?.end||''):(serviceEndTime(local?.start||store.settings.open,checkedServices)||''))}"></div></div><div class="card"><div class="row"><b>시술 내역</b><span class="muted">복수 선택 가능</span></div><div class="treatment-catalog"><div class="treatment-genders">${[['W','여자 (W)'],['M','남자 (M)']].map(([g,label])=>`<button type="button" class="treatment-gender ${treatmentGender===g?'active':''}" data-treatment-gender="${g}">${label}<span>${treatmentGender===g?'⌃':'⌄'}</span></button>`).join('')}</div>${treatmentGender?`<div class="treatment-category-list">${TREATMENT_CATEGORIES.filter(cat=>treatmentGender==='W'||cat!=='특별 케어').map(cat=>`<button type="button" class="treatment-category ${treatmentCategory===cat?'active':''}" data-treatment-category="${cat}"><span>${cat}</span><span>›</span></button>`).join('')}</div>`:''}</div><div class="selected-treatments">${selections.map(s=>`<div class="selected-treatment"><span>${esc(s.name)}</span><button type="button" data-treatment-remove="${s.id}" aria-label="선택 해제">×</button></div>`).join('')||'<div class="muted">선택된 시술이 없습니다.</div>'}</div><div class="row" style="margin-top:13px"><span class="muted">선택 시술 예상 시간</span><b>${selections.reduce((a,s)=>a+Number(s.minutes),0)}분</b></div></div><div class="card"><div class="row extras-header"><b>그 외 추가 비용·할인</b><span class="extras-add-actions"><button type="button" class="extras-plus" data-add-extra="plus" aria-label="추가 비용">＋</button><button type="button" class="extras-minus" data-add-extra="minus" aria-label="할인">−</button></span></div>${extras.map((e,i)=>`<div class="field extras-editor-row"><span class="extras-kind ${Number(e.amount)<0||e.kind==='minus'?'minus':'plus'}">${Number(e.amount)<0||e.kind==='minus'?'−':'＋'}</span><input aria-label="추가 항목 이름" data-extra-name="${i}" placeholder="${Number(e.amount)<0||e.kind==='minus'?'할인 항목':'추가 비용 항목'}" value="${esc(e.name)}"><input aria-label="금액" data-extra-amount="${i}" type="number" inputmode="numeric" min="0" value="${Math.abs(Number(e.amount)||0)}"><button class="danger" data-remove-extra="${i}">×</button></div>`).join('')}<div class="extras-bill" id="extraBill">${extras.map((e,i)=>`<div class="extras-bill-row"><span>${Number(e.amount)<0||e.kind==='minus'?'−':'＋'} ${esc(e.name||'항목 '+(i+1))}</span><b class="${Number(e.amount)<0||e.kind==='minus'?'minus':'plus'}">${Number(e.amount)<0||e.kind==='minus'?'−':'＋'}${money(Math.abs(Number(e.amount)||0))}</b></div>`).join('')}</div><div class="row" style="margin-top:15px"><b>예상 결제 금액 · 예약 시 미반영</b><b id="bookingTotal" style="font-size:22px;color:#087aff">${money(total+(b?.passPaymentMethod==="card"&&specialKind(selections)==="buy"?10000:0))}</b></div></div></div></details><div class="card booking-memo-card"><div class="field"><label>고객 메모</label><textarea id="memo" placeholder="시술 및 고객 특이사항">${esc(local?.memo||'')}</textarea></div></div><button class="primary booking-reserve-button" data-save-booking="1">${b?'예약 수정 저장':'예약 저장'}</button><details id="bookingPaymentDetails" class="booking-payment-accordion booking-settlement-accordion" ${bookingPaymentOpen?'open':''}><summary><strong>시술 완료·결제</strong><span>시술 완료 시 펼치기 ⌄</span></summary><div class="booking-payment-inner"><div id="membershipMount"></div><div class="card"><div class="payment-method-block"><b>결제 방법</b><div class="payment-switch-row"><label class="payment-switch-option"><span>카드</span><input type="checkbox" id="payCard" ${local?.paymentMethod==='card'?'checked':''}><span class="payment-switch-track" aria-hidden="true"></span></label><label class="payment-switch-option"><span>현금</span><input type="checkbox" id="payCash" ${local?.paymentMethod==='cash'?'checked':''}><span class="payment-switch-track" aria-hidden="true"></span></label></div></div><button type="button" class="booking-wallet-charge" data-booking-wallet-charge="1">회원권 구매·충전</button></div><button type="button" class="primary booking-finish-button" data-complete-booking="1">시술 완료 및 정산 저장</button></div></details>${b?`<button type="button" class="booking-delete-minor" data-delete-booking="${b.id}">예약 삭제</button>`:''}</div>`;
+function bookingPage(){if(panel==='client')return clientPage();if(panel==='services')return servicesPage();if(panel==='hours')return hoursPage();if(panel==='backup')return backupPage();if(panel==='google')return simplePanel('Google 캘린더 연동','앱 완성 후 실제 사용자가 설치한 기기에서 연동할 예정입니다. 현재 버전은 캘린더 연동 기능을 실행하지 않습니다.');const b=editing?store.bookings.find(x=>x.id===editing):null;let client=b?findClient(b.clientId):null;let local=editing?b:null;let selections=checkedServices.map(id=>store.services.find(x=>x.id===id)).filter(Boolean),total=selections.reduce((a,s)=>a+Number(s.price),0)+extras.reduce((a,e)=>a+Number(e.amount),0);let markup=`<div class="wrap"><h2 class="form-title">${b?'시술 예약 수정':'시술 예약 등록'} <small class="app-version-label">v1.0.20</small></h2><div class="card"><div class="field"><label>고객 이름</label><div class="client-autocomplete"><input id="name" autocomplete="off" placeholder="고객 이름 또는 초성 입력" value="${esc(client?.name||local?.name||'')}"><div id="clientSuggestions" class="client-suggestions" hidden></div></div></div><div class="field"><label>연락처</label><input id="phone" inputmode="tel" placeholder="010-0000-0000" value="${esc(client?.phone||local?.phone||'')}"></div><div class="field"><label>예약 날짜</label><input id="date" type="date" value="${esc(local?.date||selected)}"></div><div class="field"><label>예약 시간</label><input id="start" type="time" value="${esc(local?.start||store.settings.open)}"></div></div><div class="card booking-status-card"><div class="field"><label>예약 상태</label><select id="status"><option value="reserved" ${!local||local.status==='reserved'?'selected':''}>예약</option>${local?.status==='paid'?'<option value="paid" selected>시술 완료 · 정산됨</option>':''}${local?.status==='done'?'<option value="done" selected>시술 완료 · 정산 전</option>':''}<option value="cancelled" ${local?.status==='cancelled'?'selected':''}>예약 취소</option><option value="noshow" ${local?.status==='noshow'?'selected':''}>노쇼</option></select></div></div><details id="bookingCompletion" class="booking-completion-accordion" ${bookingDetailsOpen?'open':''}><summary><strong>시술 내역</strong><span>선택 입력 · 펼치기 ⌄</span></summary><div class="booking-completion-inner"><div class="card booking-actual-time"><div class="field"><label>시술 종료 시간</label><input id="end" type="time" value="${esc(bookingEndManuallyEdited?(local?.end||''):(serviceEndTime(local?.start||store.settings.open,checkedServices)||''))}"></div></div><div class="card"><div class="row"><b>시술 내역</b><span class="muted">복수 선택 가능</span></div><div class="treatment-catalog"><div class="treatment-genders">${[['W','여자 (W)'],['M','남자 (M)']].map(([g,label])=>`<button type="button" class="treatment-gender ${treatmentGender===g?'active':''}" data-treatment-gender="${g}">${label}<span>${treatmentGender===g?'⌃':'⌄'}</span></button>`).join('')}</div>${treatmentGender?`<div class="treatment-category-list">${TREATMENT_CATEGORIES.filter(cat=>treatmentGender==='W'||cat!=='특별 케어').map(cat=>`<button type="button" class="treatment-category ${treatmentCategory===cat?'active':''}" data-treatment-category="${cat}"><span>${cat}</span><span>›</span></button>`).join('')}</div>`:''}</div><div class="selected-treatments">${selections.map(s=>`<div class="selected-treatment"><span>${esc(s.name)}</span><button type="button" data-treatment-remove="${s.id}" aria-label="선택 해제">×</button></div>`).join('')||'<div class="muted">선택된 시술이 없습니다.</div>'}</div><div class="row" style="margin-top:13px"><span class="muted">선택 시술 예상 시간</span><b>${selections.reduce((a,s)=>a+Number(s.minutes),0)}분</b></div></div><div class="card"><div class="row extras-header"><b>그 외 추가 비용·할인</b><span class="extras-add-actions"><button type="button" class="extras-plus" data-add-extra="plus" aria-label="추가 비용">＋</button><button type="button" class="extras-minus" data-add-extra="minus" aria-label="할인">−</button></span></div>${extras.map((e,i)=>`<div class="field extras-editor-row"><span class="extras-kind ${Number(e.amount)<0||e.kind==='minus'?'minus':'plus'}">${Number(e.amount)<0||e.kind==='minus'?'−':'＋'}</span><input aria-label="추가 항목 이름" data-extra-name="${i}" placeholder="${Number(e.amount)<0||e.kind==='minus'?'할인 항목':'추가 비용 항목'}" value="${esc(e.name)}"><input aria-label="금액" data-extra-amount="${i}" type="number" inputmode="numeric" min="0" value="${Math.abs(Number(e.amount)||0)}"><button class="danger" data-remove-extra="${i}">×</button></div>`).join('')}<div class="extras-bill" id="extraBill">${extras.map((e,i)=>`<div class="extras-bill-row"><span>${Number(e.amount)<0||e.kind==='minus'?'−':'＋'} ${esc(e.name||'항목 '+(i+1))}</span><b class="${Number(e.amount)<0||e.kind==='minus'?'minus':'plus'}">${Number(e.amount)<0||e.kind==='minus'?'−':'＋'}${money(Math.abs(Number(e.amount)||0))}</b></div>`).join('')}</div><div class="row" style="margin-top:15px"><b>예상 결제 금액 · 예약 시 미반영</b><b id="bookingTotal" style="font-size:22px;color:#087aff">${money(total+(b?.passPaymentMethod==="card"&&specialKind(selections)==="buy"?10000:0))}</b></div></div></div></details><div class="card booking-memo-card"><div class="field"><label>고객 메모</label><textarea id="memo" placeholder="시술 및 고객 특이사항">${esc(local?.memo||'')}</textarea></div></div><button class="primary booking-reserve-button" data-save-booking="1">${b?'예약 수정 저장':'예약 저장'}</button><details id="bookingPaymentDetails" class="booking-payment-accordion booking-settlement-accordion" ${bookingPaymentOpen?'open':''}><summary><strong>시술 완료·결제</strong><span>시술 완료 시 펼치기 ⌄</span></summary><div class="booking-payment-inner"><div id="membershipMount"></div><div class="card"><div class="payment-method-block"><b>결제 방법</b><div class="payment-switch-row"><label class="payment-switch-option"><span>카드</span><input type="checkbox" id="payCard" ${local?.paymentMethod==='card'?'checked':''}><span class="payment-switch-track" aria-hidden="true"></span></label><label class="payment-switch-option"><span>현금</span><input type="checkbox" id="payCash" ${local?.paymentMethod==='cash'?'checked':''}><span class="payment-switch-track" aria-hidden="true"></span></label></div></div><button type="button" class="booking-wallet-charge" data-booking-wallet-charge="1">회원권 구매·충전</button></div><button type="button" class="primary booking-finish-button" data-complete-booking="1">시술 완료 및 정산 저장</button></div></details>${b?`<button type="button" class="booking-delete-minor" data-delete-booking="${b.id}">예약 삭제</button>`:''}</div>`;
  return markup;
 }
 
@@ -901,7 +901,7 @@ const CLOUD_PENDING_KEY=SNAIL_TEST_MODE?'snailbook_test_unsent_changes_v1':'snai
 const CLOUD_TABLE=SNAIL_TEST_MODE?'snail_shop_test_state':'snail_shop_state';
 const CLOUD_SYNC_RPC=SNAIL_TEST_MODE?'snail_replace_test_state':'snail_replace_state';
 let cloudClient=null,cloudUser=null,cloudEnabled=localStorage.getItem(CLOUD_ENABLED_KEY)==='yes';
-let cloudRevision=0,cloudBusy=false,cloudConflict=false,cloudDirty=false,cloudTimer=null,cloudPolling=null,cloudMessage='연결 확인 중';
+let cloudRevision=0,cloudBusy=false,cloudConflict=false,cloudDirty=false,cloudTimer=null,cloudPolling=null,cloudRealtimeChannel=null,cloudRemoteCheckBusy=false,cloudMessage='연결 확인 중';
 function cloudStatus(){return !cloudUser?'로그인 전':cloudConflict?'수정 충돌 · 백업 후 서버 자료 확인':!cloudEnabled?'로그인됨 · 공유 시작 전':cloudBusy?'서버 저장 중':cloudDirty?'저장 대기 중':cloudMessage}
 function cloudClientReady(){
  if(!cloudClient&&window.supabase?.createClient){
@@ -950,13 +950,34 @@ async function cloudFlush(){
  }
 }
 async function cloudCheckRemote(){
- if(!cloudEnabled||!cloudUser||cloudBusy||cloudDirty||cloudConflict||document.hidden||!cloudRevision)return;
- // Do not replace an in-progress booking or settings form with a remote render.
- if(tab==='booking'||panel!==null)return;
+ if(!cloudEnabled||!cloudUser||cloudBusy||cloudDirty||cloudConflict||document.hidden||!cloudRevision||cloudRemoteCheckBusy)return;
+ // Never overwrite an open booking, customer detail or settings draft.
+ if(tab==='booking'||panel!==null||document.querySelector('.client-detail-backdrop,.member-charge-backdrop,.end-confirm-backdrop,.pass-purchase-backdrop,.member-shortage-backdrop'))return;
+ cloudRemoteCheckBusy=true;
  try{
   const remote=await cloudFetchRow();
+  // Check again after await: the user may have begun editing during the network request.
+  if(!cloudEnabled||!cloudUser||cloudBusy||cloudDirty||cloudConflict||document.hidden||tab==='booking'||panel!==null)return;
   if(remote&&Number(remote.revision)>cloudRevision)cloudAdopt(remote.state,remote.revision);
  }catch(e){cloudMessage='서버 확인 실패 · 인터넷 점검';}
+ finally{cloudRemoteCheckBusy=false}
+}
+function cloudStopRealtime(){
+ if(cloudRealtimeChannel&&cloudClient){cloudClient.removeChannel(cloudRealtimeChannel);}
+ cloudRealtimeChannel=null;
+}
+function cloudStartRealtime(){
+ if(!cloudClientReady()||!cloudUser||!cloudEnabled||cloudRealtimeChannel)return;
+ // Subscribe only to the signed-in user's row in the selected test or production table.
+ cloudRealtimeChannel=cloudClient.channel('snail-'+CLOUD_TABLE+'-'+cloudUser.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:CLOUD_TABLE,filter:'owner_id=eq.'+cloudUser.id},(payload)=>{
+   if(!payload||document.hidden)return;
+   // Fetch the current revision through RLS, never trust an event payload as a full snapshot.
+   cloudCheckRemote();
+  })
+  .subscribe(status=>{
+   if(status==='SUBSCRIBED')cloudCheckRemote();
+  });
 }
 async function cloudBootstrap(){
  if(!cloudClientReady()){cloudMessage='연결 모듈 로딩 실패';return}
@@ -978,6 +999,8 @@ async function cloudBootstrap(){
    else{cloudEnabled=false;localStorage.removeItem(CLOUD_ENABLED_KEY);cloudMessage='서버 자료가 없습니다. 공유 시작을 선택하세요';}
    }
   }
+  if(cloudUser&&cloudEnabled)cloudStartRealtime();
+  else cloudStopRealtime();
   if(!cloudPolling)cloudPolling=setInterval(cloudCheckRemote,12000);
   if(tab==='settings')render();
  }catch(e){cloudMessage='로그인 또는 네트워크 확인 필요'}
@@ -1002,7 +1025,7 @@ function cloudPanel(){
  '<p class="note">처음 사용하는 가게폰에서는 공유 데이터를 만들고, 두 번째 개인폰에서는 기존 공유 데이터를 가져오세요. 이미 공유 중인 경우 기존 서버 데이터를 우선 사용합니다.</p>'+
  (!cloudEnabled?'<button type="button" class="primary" data-cloud-start>이 폰 자료로 공유 시작</button>'+
  '<button type="button" class="ghost" data-cloud-join>기존 공유 자료 가져오기</button>':
- '<p class="note">동기화가 활성화되어 있습니다. 저장 후 다른 폰에 보이기까지 최대 약 12초 걸릴 수 있습니다.</p>'+
+ '<p class="note">앱을 열어둔 두 폰은 실시간 변경 알림으로 자동 반영됩니다. 연결이 끊기면 12초마다 확인하고, 앱으로 돌아올 때도 새로 확인합니다.</p>'+
  '<button type="button" class="ghost" data-cloud-check>지금 서버 확인</button>')+
  (cloudConflict?'<p class="note">이 폰과 서버에서 동시에 수정한 기록이 있습니다. 반드시 전체 백업 후 서버 데이터로 돌아가세요.</p><button type="button" class="ghost" data-cloud-resolve>서버 자료 다시 불러오기 (내 미전송 변경 덮어쓰기)</button>':'')+
  '</div>':'')+
@@ -1022,6 +1045,7 @@ async function cloudLogin(){
 async function cloudLogout(){
  if(cloudDirty||cloudBusy||cloudConflict){alert('미전송 변경 사항이 있습니다. 먼저 백업과 동기화 상태를 확인하세요.');return}
  if(!confirm('이 기기에서 로그아웃할까요?'))return;
+ cloudStopRealtime();
  await cloudClient?.auth.signOut();
  cloudUser=null;cloudEnabled=false;cloudRevision=0;cloudMessage='로그아웃';localStorage.removeItem(CLOUD_PENDING_KEY);
  localStorage.removeItem(CLOUD_ENABLED_KEY);render();
@@ -1037,6 +1061,7 @@ async function cloudStart(){
   const {data,error}=await cloudClient.from(CLOUD_TABLE).insert({owner_id:cloudUser.id,state:cloudSafeSnapshot(store),revision:1}).select('revision').single();
   if(error)throw error;
   cloudRevision=Number(data.revision);cloudEnabled=true;cloudDirty=false;localStorage.removeItem(CLOUD_PENDING_KEY);cloudMessage='공유 시작 완료';
+  cloudStartRealtime();
   localStorage.setItem(CLOUD_ENABLED_KEY,'yes');render();notify('가족 공유 시작 완료');
  }catch(e){alert('공유 시작 실패: '+e.message+'\n이 폰의 로컬 데이터는 그대로입니다.')}
 }
@@ -1047,6 +1072,7 @@ async function cloudJoin(){
   if(!remote){alert('공유된 자료가 아직 없습니다. 가게폰에서 먼저 공유 시작을 진행하세요.');return}
   if(!confirm('서버의 가족 공유 자료를 이 폰으로 가져올까요?\n현재 폰에 있던 별도 예약·고객 기록은 대체됩니다.\n필요하면 먼저 전체 백업을 해주세요.'))return;
   cloudAdopt(remote.state,remote.revision);cloudEnabled=true;localStorage.setItem(CLOUD_ENABLED_KEY,'yes');
+  cloudStartRealtime();
   cloudMessage='공유 연결 완료';render();notify('가족 공유 연결 완료');
  }catch(e){alert('공유 자료 가져오기 실패: '+e.message)}
 }
@@ -1057,7 +1083,7 @@ async function cloudResolve(){
  cloudAdopt(remote.state,remote.revision);notify('서버 자료 불러오기 완료');
 }
 
-function settingsPage(){if(panel==='cloud')return cloudPanel();if(panel==='client')return clientPage();if(panel==='services')return servicesPage();if(panel==='hours')return hoursPage();if(panel==='backup')return backupPage();if(panel==='google')return googleSettingsPage();if(panel==='reset')return resetPage();const entries=[['cloud','두 아이폰 데이터 공유'],['google','Google 캘린더 연동'],['services','서비스 가격'],['hours','예약 시간 설정'],['client','고객 관리'],['backup','백업 내보내기·가져오기'],['reset','초기화']];return `<div class="wrap">${entries.map(([id,label])=>`<button class="setting-row" data-panel="${id}"><span class="settings-icon icon-${id}" aria-hidden="true"></span><span>${label}</span><span class="arrow">›</span></button>`).join('')}<div class="app-update-line"><span>S’NAIL BOOK v1.0.19</span><button type="button" data-refresh-app="1">업데이트 확인</button></div></div>`}
+function settingsPage(){if(panel==='cloud')return cloudPanel();if(panel==='client')return clientPage();if(panel==='services')return servicesPage();if(panel==='hours')return hoursPage();if(panel==='backup')return backupPage();if(panel==='google')return googleSettingsPage();if(panel==='reset')return resetPage();const entries=[['cloud','두 아이폰 데이터 공유'],['google','Google 캘린더 연동'],['services','서비스 가격'],['hours','예약 시간 설정'],['client','고객 관리'],['backup','백업 내보내기·가져오기'],['reset','초기화']];return `<div class="wrap">${entries.map(([id,label])=>`<button class="setting-row" data-panel="${id}"><span class="settings-icon icon-${id}" aria-hidden="true"></span><span>${label}</span><span class="arrow">›</span></button>`).join('')}<div class="app-update-line"><span>S’NAIL BOOK v1.0.20</span><button type="button" data-refresh-app="1">업데이트 확인</button></div></div>`}
 
 function resetPage(){
  const rows=[
@@ -1999,9 +2025,11 @@ function submitBooking(mode='reservation'){
  commitCompletedBooking(ctx,null,currentMethod);
 }
 
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=119',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=120',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 if(typeof setInterval==='function')setInterval(checkEndReminders,30000);
-if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkEndReminders()});
+if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkEndReminders();cloudCheckRemote();}});
+if(typeof window.addEventListener==='function')window.addEventListener('focus',()=>{cloudCheckRemote()});
+if(typeof window.addEventListener==='function')window.addEventListener('pageshow',()=>{cloudCheckRemote()});
 render();
 // Restore the saved Supabase user and pull the latest revision after the app starts.
 cloudBootstrap();
